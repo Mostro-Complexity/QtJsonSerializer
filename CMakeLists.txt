@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.21)
 
+list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_LIST_DIR}/Cmake)
+include(vcpkg)
+
 # Cross-compilation support
 if(DEFINED ENV{CROSS_COMPILE})
     set(CMAKE_SYSTEM_NAME Linux)
@@ -42,8 +45,10 @@ endif()
 
 # Enable compile commands export for IDE support
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
-
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
+set(CMAKE_INSTALL_PREFIX ${CMAKE_BINARY_DIR}/install)
 
 # OpenGL ES2 configuration for cross-compilation
 if(DEFINED ENV{CROSS_COMPILE})

@@ -1,13 +1,36 @@
 #include <QApplication>
-#include <QWidget>
-#include <QLayout>
-
-#include "testwidget.h"
+#include "qobjecttester.h"
+#include "QtJsonSerializer/jsonserializer.h"
 
 int main(int argc, char *argv[]) {
-    QApplication app(argc, argv);
+    auto tester = new QObjectTester();
+    tester->stringProperty = "test";
+    tester->simpleList = { 1, 2, 3 };
+    tester->simpleMap = {
+        {"pi", 3.14},
+        {"e", 2.71}
+    };
+    tester->simpleByteArray = "123321";
+    tester->childObject = new QObjectTester(tester);
+    auto serializer = new QtJsonSerializer::JsonSerializer();
+    auto json = serializer->serialize(tester);
+    qDebug() << json;
+    delete tester;
 
-    TestWidget widget;
-    widget.show();
-    return app.exec();
+    TestStruct testStruct;
+    testStruct.a = 1;
+    testStruct.b = true;
+    testStruct.c[0] = 1;
+    testStruct.c[1] = 2;
+    testStruct.c[2] = 3;
+    testStruct.c[3] = 4;
+    testStruct.c[4] = 5;
+    testStruct.c[5] = 6;
+    testStruct.c[6] = 7;
+    testStruct.c[7] = 8;
+    testStruct.c[8] = 9;
+    testStruct.c[9] = 10;
+    auto json2 = serializer->serialize(testStruct);
+    qDebug() << json2;
+    return 0;
 }

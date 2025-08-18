@@ -32,7 +32,8 @@ QList<QCborValue::Type> CborConverter::allowedCborTypes(int metaTypeId, QCborTag
 		const auto metaEnum = QMetaEnum::fromType<QCborValue::Type>();
 		types.reserve(metaEnum.keyCount());
 		for (auto i = 0; i < metaEnum.keyCount(); ++i) {
-			if (const auto value = metaEnum.value(i); value != QCborValue::Invalid)
+			const auto value = metaEnum.value(i);
+			if (value != QCborValue::Invalid)
 				types.append(static_cast<QCborValue::Type>(value));
 		}
 		return types;

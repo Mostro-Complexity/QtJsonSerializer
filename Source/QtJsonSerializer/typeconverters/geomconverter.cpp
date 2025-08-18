@@ -114,47 +114,47 @@ QVariant GeomConverter::deserializeCbor(int propertyType, const QCborValue &valu
 	}
 }
 
-QCborValue GeomConverter::serializeSize(const std::variant<QSize, QSizeF> &size) const
+QCborValue GeomConverter::serializeSize(const nonstd::variant<QSize, QSizeF> &size) const
 {
 	return {
 		static_cast<QCborTag>(CborSerializer::GeomSize),
-		std::visit([](const auto &s) -> QCborArray {
+		nonstd::visit([](const auto &s) -> QCborArray {
 			return {s.width(), s.height()};
 		}, size)
 	};
 }
 
-QCborValue GeomConverter::serializePoint(const std::variant<QPoint, QPointF> &point) const
+QCborValue GeomConverter::serializePoint(const nonstd::variant<QPoint, QPointF> &point) const
 {
 	return {
 		static_cast<QCborTag>(CborSerializer::GeomPoint),
-		std::visit([](const auto &p) -> QCborArray {
+		nonstd::visit([](const auto &p) -> QCborArray {
 			return {p.x(), p.y()};
 		}, point)
 	};
 }
 
-QCborValue GeomConverter::serializeLine(const std::variant<QLine, QLineF> &line) const
+QCborValue GeomConverter::serializeLine(const nonstd::variant<QLine, QLineF> &line) const
 {
 	return {
 		static_cast<QCborTag>(CborSerializer::GeomLine),
-		std::visit([this](const auto &l) -> QCborArray {
+		nonstd::visit([this](const auto &l) -> QCborArray {
 			return {
-				helper()->serializeSubtype(qMetaTypeId<std::decay_t<decltype(l.p1())>>(), l.p1(), "p1"),
-				helper()->serializeSubtype(qMetaTypeId<std::decay_t<decltype(l.p2())>>(), l.p2(), "p2")
+				this->helper()->serializeSubtype(qMetaTypeId<std::decay_t<decltype(l.p1())>>(), l.p1(), "p1"),
+				this->helper()->serializeSubtype(qMetaTypeId<std::decay_t<decltype(l.p2())>>(), l.p2(), "p2")
 			};
 		}, line)
 	};
 }
 
-QCborValue GeomConverter::serializeRect(const std::variant<QRect, QRectF> &rect) const
+QCborValue GeomConverter::serializeRect(const nonstd::variant<QRect, QRectF> &rect) const
 {
 	return {
 		static_cast<QCborTag>(CborSerializer::GeomRect),
-		std::visit([this](const auto &r) -> QCborArray {
+		nonstd::visit([this](const auto &r) -> QCborArray {
 			return {
-				helper()->serializeSubtype(qMetaTypeId<std::decay_t<decltype(r.topLeft())>>(), r.topLeft(), "topLeft"),
-				helper()->serializeSubtype(qMetaTypeId<std::decay_t<decltype(r.size())>>(), r.size(), "size")
+				this->helper()->serializeSubtype(qMetaTypeId<std::decay_t<decltype(r.topLeft())>>(), r.topLeft(), "topLeft"),
+				this->helper()->serializeSubtype(qMetaTypeId<std::decay_t<decltype(r.size())>>(), r.size(), "size")
 			};
 		}, rect)
 	};
@@ -194,8 +194,8 @@ TLine GeomConverter::deserializeLine(const QCborArray &array) const
 	if (array.size() != 2)
 		throw DeserializationException{"A line requires an array with exactly two points"};
 	return {
-		helper()->deserializeSubtype(qMetaTypeId<TP1>(), array[0], nullptr, "p1").template value<TP1>(),
-		helper()->deserializeSubtype(qMetaTypeId<TP2>(), array[1], nullptr, "p2").template value<TP2>()
+		this->helper()->deserializeSubtype(qMetaTypeId<TP1>(), array[0], nullptr, "p1").template value<TP1>(),
+		this->helper()->deserializeSubtype(qMetaTypeId<TP2>(), array[1], nullptr, "p2").template value<TP2>()
 	};
 }
 
@@ -207,8 +207,8 @@ TRect GeomConverter::deserializeRect(const QCborArray &array) const
 	if (array.size() != 2)
 		throw DeserializationException{"A line requires an array with exactly two points"};
 	return {
-		helper()->deserializeSubtype(qMetaTypeId<TTL>(), array[0], nullptr, "topLeft").template value<TTL>(),
-		helper()->deserializeSubtype(qMetaTypeId<TS>(), array[1], nullptr, "size").template value<TS>()
+		this->helper()->deserializeSubtype(qMetaTypeId<TTL>(), array[0], nullptr, "topLeft").template value<TTL>(),
+		this->helper()->deserializeSubtype(qMetaTypeId<TS>(), array[1], nullptr, "size").template value<TS>()
 	};
 }
 

@@ -119,18 +119,21 @@ QMetaEnum EnumConverter::getEnum(int metaTypeId, bool ser) const
 #else
 	const auto mo = QMetaType(metaTypeId).metaObject();
 #endif
-	if (!mo)
-		throwSer(QByteArray{"Unable to get metaobject for type "} + QMetaTypeName(metaTypeId), ser);
+	if (!mo){
+		auto errMsg = QByteArray{"Unable to get metaobject for type "} + QMetaTypeName(metaTypeId);
+		throwSer(std::move(errMsg), ser);
+	}
 	const auto enumName = QString::fromUtf8(QMetaTypeName(metaTypeId))
 							  .split(QStringLiteral("::"))
 							  .last()
 							  .toUtf8();
 	auto mIndex = mo->indexOfEnumerator(enumName.data());
 	if (mIndex < 0) {
-		throwSer(QByteArray{"Unable to get QMetaEnum for type "} +
-					 QMetaTypeName(metaTypeId) +
-					 QByteArray{" using the owning meta object "} +
-					 mo->className(),
+		auto errMsg = QByteArray{"Unable to get QMetaEnum for type "} +
+		QMetaTypeName(metaTypeId) +
+		QByteArray{" using the owning meta object "} +
+		mo->className();
+		throwSer(std::move(errMsg),
 				 ser);
 	}
 

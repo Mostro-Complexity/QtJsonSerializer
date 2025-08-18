@@ -1,7 +1,7 @@
 #include "stdoptionalconverter_p.h"
 #include "QtJsonSerializer/exception.h"
 
-#include <optional>
+#include "nonstd/optional.hpp"
 using namespace QtJsonSerializer;
 using namespace QtJsonSerializer::TypeConverters;
 
@@ -21,7 +21,8 @@ QList<QCborValue::Type> StdOptionalConverter::allowedCborTypes(int metaTypeId, Q
 	const auto metaEnum = QMetaEnum::fromType<QCborValue::Type>();
 	types.reserve(metaEnum.keyCount());
 	for (auto i = 0; i < metaEnum.keyCount(); ++i) {
-		if (const auto value = metaEnum.value(i); value != QCborValue::Invalid)
+		const auto value = metaEnum.value(i);
+		if (value != QCborValue::Invalid)
 			types.append(static_cast<QCborValue::Type>(value));
 	}
 	return types;
@@ -33,7 +34,7 @@ QCborValue StdOptionalConverter::serialize(int propertyType, const QVariant &val
 	if (!extractor) {
 		throw SerializationException(QByteArray("Failed to get extractor for type ") +
 										  QMetaTypeName(propertyType) +
-										  QByteArray(". Make shure to register std::optional types via QJsonSerializer::registerOptionalConverters"));
+										  QByteArray(". Make shure to register nonstd::optional types via QJsonSerializer::registerOptionalConverters"));
 	}
 
 	const auto cValue = extractor->extract(value);
@@ -49,7 +50,7 @@ QVariant StdOptionalConverter::deserializeCbor(int propertyType, const QCborValu
 	if (!extractor) {
 		throw DeserializationException(QByteArray("Failed to get extractor for type ") +
 											QMetaTypeName(propertyType) +
-											QByteArray(". Make shure to register std::optional types via QJsonSerializer::registerOptionalConverters"));
+											QByteArray(". Make shure to register nonstd::optional types via QJsonSerializer::registerOptionalConverters"));
 	}
 
 	QVariant result;

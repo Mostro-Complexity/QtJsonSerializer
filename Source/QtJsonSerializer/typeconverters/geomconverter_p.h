@@ -10,6 +10,8 @@
 #include <QtCore/QLine>
 #include <QtCore/QRect>
 
+#include "nonstd/variant.hpp"
+
 namespace QtJsonSerializer::TypeConverters {
 
 class Q_JSONSERIALIZER_EXPORT GeomConverter : public TypeConverter
@@ -24,10 +26,10 @@ public:
 	QVariant deserializeCbor(int propertyType, const QCborValue &value, QObject *parent) const override;
 
 private:
-	QCborValue serializeSize(const std::variant<QSize, QSizeF> &size) const;
-	QCborValue serializePoint(const std::variant<QPoint, QPointF> &point) const;
-	QCborValue serializeLine(const std::variant<QLine, QLineF> &line) const;
-	QCborValue serializeRect(const std::variant<QRect, QRectF> &rect) const;
+	QCborValue serializeSize(const nonstd::variant<QSize, QSizeF> &size) const;
+	QCborValue serializePoint(const nonstd::variant<QPoint, QPointF> &point) const;
+	QCborValue serializeLine(const nonstd::variant<QLine, QLineF> &line) const;
+	QCborValue serializeRect(const nonstd::variant<QRect, QRectF> &rect) const;
 
 	template <typename TSize>
 	TSize deserializeSize(const QCborArray &array) const;

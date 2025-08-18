@@ -135,7 +135,7 @@ private:
 
 //! Macro to implement the TypeConverter::name method in a subclass
 #define QT_JSONSERIALIZER_TYPECONVERTER_NAME(className) inline QByteArray name() const override { \
-	static_assert(std::is_same_v<className, std::decay_t<decltype(*this)>>); \
+	static_assert(std::is_same<className, std::decay_t<decltype(*this)>>::value); \
 	return QByteArrayLiteral(#className); \
 }
 

@@ -6,7 +6,11 @@
 #include <QtCore/QCborStreamReader>
 #include <QtCore/QCborStreamWriter>
 #include <QtCore/QtEndian>
-#include <QtCore/QIODevice.h>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+#include <QIODevice>
+#else
+#include <QtCore/QIODevice>
+#endif
 using namespace QtJsonSerializer;
 
 Q_LOGGING_CATEGORY(QtJsonSerializer::logCbor, "qt.jsonserializer.serializer.cbor")
@@ -84,7 +88,8 @@ QVariant CborSerializer::deserializeFrom(QIODevice *device, int metaTypeId, QObj
 		throw DeserializationException{"QIODevice must be open and readable!"};
 	QCborStreamReader reader{device};
 	const auto cbor = QCborValue::fromCbor(reader);
-	if (const auto error = reader.lastError(); error.c != QCborError::NoError)
+	const auto error = reader.lastError();
+	if (error.c != QCborError::NoError)
 		throw DeserializationException("Failed to read file as CBOR with error: " + error.toString().toUtf8());
 	return deserializeVariant(metaTypeId, cbor, parent);
 }
@@ -98,14 +103,14 @@ QVariant CborSerializer::deserializeFrom(const QByteArray &data, int metaTypeId,
 	return deserializeVariant(metaTypeId, cbor, parent);
 }
 
-std::variant<QCborValue, QJsonValue> CborSerializer::serializeGeneric(const QVariant &value) const
+nonstd::variant<QCborValue, QJsonValue> CborSerializer::serializeGeneric(const QVariant &value) const
 {
 	return serialize(value);
 }
 
-QVariant CborSerializer::deserializeGeneric(const std::variant<QCborValue, QJsonValue> &value, int metaTypeId, QObject *parent) const
+QVariant CborSerializer::deserializeGeneric(const nonstd::variant<QCborValue, QJsonValue> &value, int metaTypeId, QObject *parent) const
 {
-	return deserialize(std::get<QCborValue>(value), metaTypeId, parent);
+	return deserialize(nonstd::get<QCborValue>(value), metaTypeId, parent);
 }
 
 void CborSerializer::setHandleSpecialNumbers(bool handleSpecialNumbers)
@@ -145,10 +150,10 @@ bool testOverflow(const QByteArray &data) {
 
 template <typename TInt, bool Invert = false>
 TInt extract(QByteArray data) {
-	static_assert (std::is_integral_v<TInt>, "TInt must be an integer type");
+	static_assert (std::is_integral<TInt>::value, "TInt must be an integer type");
 	if (data.size() < static_cast<int>(sizeof(TInt)))
 		data.prepend(QByteArray(static_cast<int>(sizeof(TInt)) - data.size(), 0));
-	if constexpr (Invert)
+	if (Invert)
 		return ~qFromBigEndian<TInt>(data.data());
 	else
 		return qFromBigEndian<TInt>(data.data());

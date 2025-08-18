@@ -17,7 +17,8 @@ QList<QCborValue::Type> StdVariantConverter::allowedCborTypes(int metaTypeId, QC
 	const auto metaEnum = QMetaEnum::fromType<QCborValue::Type>();
 	types.reserve(metaEnum.keyCount());
 	for (auto i = 0; i < metaEnum.keyCount(); ++i) {
-		if (const auto value = metaEnum.value(i); value != QCborValue::Invalid)
+		const auto value = metaEnum.value(i);
+		if (value != QCborValue::Invalid)
 			types.append(static_cast<QCborValue::Type>(value));
 	}
 	return types;
@@ -29,7 +30,7 @@ QCborValue StdVariantConverter::serialize(int propertyType, const QVariant &valu
 	if (!extractor) {
 		throw SerializationException(QByteArray("Failed to get extractor for type ") +
 										  QMetaTypeName(propertyType) +
-										  QByteArray(". Make shure to register std::variant types via QJsonSerializer::registerVariantConverters"));
+										  QByteArray(". Make shure to register nonstd::variant types via QJsonSerializer::registerVariantConverters"));
 	}
 
 	const auto metaTypes = extractor->subtypes();
@@ -51,7 +52,7 @@ QVariant StdVariantConverter::deserializeCbor(int propertyType, const QCborValue
 	if (!extractor) {
 		throw DeserializationException(QByteArray("Failed to get extractor for type ") +
 											QMetaTypeName(propertyType) +
-											QByteArray(". Make shure to register std::variant types via QJsonSerializer::registerVariantConverters"));
+											QByteArray(". Make shure to register nonstd::variant types via QJsonSerializer::registerVariantConverters"));
 	}
 
 	// try all types until one succeeds

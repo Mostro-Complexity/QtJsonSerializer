@@ -9,8 +9,11 @@
 #include "QtJsonSerializer/typeextractors.h"
 
 #include <tuple>
-#include <optional>
-#include <variant>
+// #include <optional>
+// #include <variant>
+#include <type_traits>
+#include "nonstd/optional.hpp"
+#include "nonstd/variant.hpp"
 
 #include <QtCore/qobject.h>
 #include <QtCore/qmetaobject.h>
@@ -117,17 +120,17 @@ public:
 	//! Registers a number of types for std::tuple conversion
 	template<typename... TArgs>
 	static inline void registerTupleConverters();
-	//! Registers a custom type for std::optional converisons
+	//! Registers a custom type for nonstd::optional converisons
 	template<typename T>
 	static inline void registerOptionalConverters();
-	//! Registers a custom type for std::variant converisons
+	//! Registers a custom type for nonstd::variant converisons
 	template<typename... TArgs>
 	static inline void registerVariantConverters();
 
 	//! Serializes a given variant to either CBOR or JSON, depending on the actual instance
-	virtual std::variant<QCborValue, QJsonValue> serializeGeneric(const QVariant &value) const = 0;
+	virtual nonstd::variant<QCborValue, QJsonValue> serializeGeneric(const QVariant &value) const = 0;
 	//! Deserializes CBOR or JSON, depending on the actual instance, to variant
-	virtual QVariant deserializeGeneric(const std::variant<QCborValue, QJsonValue> &value, int metaTypeId, QObject *parent = nullptr) const = 0;
+	virtual QVariant deserializeGeneric(const nonstd::variant<QCborValue, QJsonValue> &value, int metaTypeId, QObject *parent = nullptr) const = 0;
 
 	//! @readAcFn{QJsonSerializer::allowDefaultNull}
 	bool allowDefaultNull() const;
@@ -267,32 +270,60 @@ void SerializerBase::registerSetConverters()
 template<typename TKey, typename TValue, bool mapTypes, bool hashTypes>
 void SerializerBase::registerMapConverters()
 {
-	if constexpr (mapTypes) {
+	if (mapTypes) {
 		MetaWriters::AssociativeWriter::registerWriter<QMap, TKey, TValue>();
 		MetaWriters::AssociativeWriter::registerWriter<QMultiMap, TKey, TValue>();
 	}
-	if constexpr (hashTypes) {
+	if (hashTypes) {
 		MetaWriters::AssociativeWriter::registerWriter<QHash, TKey, TValue>();
 		MetaWriters::AssociativeWriter::registerWriter<QMultiHash, TKey, TValue>();
 	}
 }
 
 template<typename T>
+struct pointer_depth {
+    static constexpr int value = 0;
+};
+
+// 裸指针递归特化
+template<typename T>
+struct pointer_depth<T*> {
+    static constexpr int value = pointer_depth<T>::value + 1;
+};
+
+// QSharedPointer递归特化
+template<typename T>
+struct pointer_depth<QSharedPointer<T>> {
+    static constexpr int value = pointer_depth<T>::value + 1;
+};
+
+// QPointer递归特化
+template<typename T>
+struct pointer_depth<QPointer<T>> {
+    static constexpr int value = pointer_depth<T>::value + 1;
+};
+
+template<typename T>
 void SerializerBase::registerPointerConverters()
 {
 	registerExtractor<QSharedPointer<T>, TypeExtractors::SmartPointerExtractor<QSharedPointer, T>>();
-	if constexpr (std::is_base_of_v<QObject, T>)
+	if (std::is_base_of<QObject, T>::value)
 		registerExtractor<QPointer<T>, TypeExtractors::SmartPointerExtractor<QPointer, T>>();
 }
 
 template<typename T>
 void SerializerBase::registerBasicConverters()
 {
-	if constexpr (std::is_base_of_v<QObject, T>) {
-		registerBasicConverters<T*>();
-		registerPointerConverters<T>();
-		registerBasicConverters<QSharedPointer<T>>();
-		registerBasicConverters<QPointer<T>>();
+	if (std::is_base_of<QObject, T>::value) {
+		if (pointer_depth<T>::value < 2) {
+			// static_assert(pointer_depth<T>::value == 1, "1");
+			// static_assert(pointer_depth<T>::value == 2, "2");
+			// static_assert(pointer_depth<T>::value == 3, "3");
+			// registerBasicConverters<T*>();
+			// registerPointerConverters<T>();
+			// registerBasicConverters<QSharedPointer<T>>();
+			// registerBasicConverters<QPointer<T>>();
+		}
 	} else {
 		registerListConverters<T>();
 		registerSetConverters<T>();
@@ -316,13 +347,13 @@ void SerializerBase::registerTupleConverters()
 template<typename T>
 void SerializerBase::registerOptionalConverters()
 {
-	registerExtractor<std::optional<T>, TypeExtractors::OptionalExtractor<T>>();
+	registerExtractor<nonstd::optional<T>, TypeExtractors::OptionalExtractor<T>>();
 }
 
 template<typename... TArgs>
 void SerializerBase::registerVariantConverters()
 {
-	registerExtractor<std::variant<TArgs...>, TypeExtractors::VariantExtractor<TArgs...>>();
+	registerExtractor<nonstd::variant<TArgs...>, TypeExtractors::VariantExtractor<TArgs...>>();
 }
 
 template<typename TConverter, int Priority>

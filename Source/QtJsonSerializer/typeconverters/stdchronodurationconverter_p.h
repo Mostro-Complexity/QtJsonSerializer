@@ -6,6 +6,7 @@
 #include "QtJsonSerializer/exception.h"
 
 #include <chrono>
+#include "nonstd/variant.hpp"
 
 namespace QtJsonSerializer::TypeConverters {
 
@@ -21,7 +22,7 @@ public:
 	QVariant deserializeCbor(int propertyType, const QCborValue &value, QObject *parent) const override;
 
 private:
-	using MetaDuration = std::variant<std::chrono::nanoseconds,
+	using MetaDuration = nonstd::variant<std::chrono::nanoseconds,
 									  std::chrono::microseconds,
 									  std::chrono::milliseconds,
 									  std::chrono::seconds,
@@ -38,8 +39,8 @@ private:
 
 	template <typename TDuration>
 	TDuration cast(const MetaDuration &duration) const {
-		return std::visit([](const auto &dur) {
-			if (std::is_convertible_v<std::decay_t<decltype(dur)>, TDuration>)
+		return nonstd::visit([](const auto &dur) {
+			if (std::is_convertible<std::decay_t<decltype(dur)>, TDuration>::value)
 				return std::chrono::duration_cast<TDuration>(dur);
 			else {
 				throw DeserializationException{QByteArray{"Unable to upcast from deserialized "} +

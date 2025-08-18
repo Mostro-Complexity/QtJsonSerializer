@@ -4,7 +4,32 @@
 
 set(PROJECT_NAME QtJsonSerializer)
 
-find_package(Qt6 COMPONENTS Core Widgets Gui)
+# Set global C++17 standard first
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+# Add nonstd library
+add_subdirectory(nonstd)
+
+# 支持Qt5和Qt6
+find_package(Qt5 COMPONENTS Core Widgets Gui QUIET)
+if(NOT Qt5_FOUND)
+    find_package(Qt6 COMPONENTS Core Widgets Gui REQUIRED)
+    set(QT_VERSION_MAJOR 6)
+    set(QT_WIDGETS_LIB Qt6::Widgets)
+    set(QT_CORE_LIB Qt6::Core)
+    set(QT_GUI_LIB Qt6::Gui)
+    set(QT_CORE_PRIVATE_LIB Qt6::CorePrivate)
+    set(QT_WIDGETS_DEFINITIONS ${Qt6Widgets_DEFINITIONS})
+else()
+    set(QT_VERSION_MAJOR 5)
+    set(QT_WIDGETS_LIB Qt5::Widgets)
+    set(QT_CORE_LIB Qt5::Core)
+    set(QT_GUI_LIB Qt5::Gui)
+    set(QT_CORE_PRIVATE_LIB Qt5::CorePrivate)
+    set(QT_WIDGETS_DEFINITIONS ${Qt5Widgets_DEFINITIONS})
+endif()
 
 # 将源代码添加到此项目的可执行文件。
 file(GLOB_RECURSE headers "${CMAKE_CURRENT_SOURCE_DIR}/*.h"
@@ -22,58 +47,86 @@ target_include_directories(
     ${PROJECT_NAME} 
     PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
             $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}>
+            $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/QtJsonSerializer>
 )
 
 target_compile_definitions(
-    ${PROJECT_NAME} PRIVATE ${Qt6Widgets_DEFINITIONS} QT_BUILD_JSONSERIALIZER_LIB
+    ${PROJECT_NAME} PRIVATE ${QT_WIDGETS_DEFINITIONS} QT_BUILD_JSONSERIALIZER_LIB
 )
 
-if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND CMAKE_CXX_SIMULATE_ID MATCHES "MSVC")
-    # 使用的是Clang for MSVC
-else()
-    target_compile_options(${PROJECT_NAME} PRIVATE /bigobj)
+if(WIN32)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND CMAKE_CXX_SIMULATE_ID MATCHES "MSVC")
+        # 使用的是Clang for MSVC
+    else()
+        target_compile_options(${PROJECT_NAME} PRIVATE /bigobj)
+    endif()
 endif()
 
 target_link_libraries(${PROJECT_NAME} 
-    PUBLIC Qt6::Core Qt6::Widgets Qt6::Gui Qt6::CorePrivate
+    PUBLIC ${QT_CORE_LIB} ${QT_WIDGETS_LIB} ${QT_GUI_LIB} ${QT_CORE_PRIVATE_LIB}
+    PUBLIC nonstd
 )
 
 # set qt moc sources
-qt_wrap_cpp(
-    PROJECT_NAME_MOC
-    ${headers}
-    TARGET
-    ${PROJECT_NAME}
-    OPTIONS
-    --no-notes # Don't display a note for the headers which don't produce a
-                # moc_*.cpp
-)
+if(QT_VERSION_MAJOR EQUAL 6)
+    qt_wrap_cpp(
+        PROJECT_NAME_MOC
+        ${headers}
+        TARGET
+        ${PROJECT_NAME}
+        OPTIONS
+        --no-notes # Don't display a note for the headers which don't produce a
+                    # moc_*.cpp
+    )
+else()
+    qt5_wrap_cpp(
+        PROJECT_NAME_MOC
+        ${headers}
+        TARGET
+        ${PROJECT_NAME}
+        OPTIONS
+        --no-notes # Don't display a note for the headers which don't produce a
+                    # moc_*.cpp
+    )
+endif()
 
 # add qt moc sources
 target_sources(${PROJECT_NAME} PRIVATE ${PROJECT_NAME_MOC})
 
-if (CMAKE_VERSION VERSION_GREATER 3.12)
-  set_property(TARGET ${PROJECT_NAME} PROPERTY CXX_STANDARD 23)
+# Set C++17 standard for QtJsonSerializer
+set_property(TARGET ${PROJECT_NAME} PROPERTY CXX_STANDARD 17)
+set_property(TARGET ${PROJECT_NAME} PROPERTY CXX_STANDARD_REQUIRED ON)
+set_property(TARGET ${PROJECT_NAME} PROPERTY CXX_EXTENSIONS OFF)
+
+# copy qt dependency - 只在Windows下执行windeployqt
+if(WIN32)
+    if(QT_VERSION_MAJOR EQUAL 6)
+        add_custom_command(
+            TARGET ${PROJECT_NAME}
+            POST_BUILD
+            COMMAND Qt6::windeployqt "--no-translations"
+                    $<TARGET_FILE:${PROJECT_NAME}>
+            WORKING_DIRECTORY $<TARGET_FILE_DIR:${PROJECT_NAME}>
+        )
+    else()
+        add_custom_command(
+            TARGET ${PROJECT_NAME}
+            POST_BUILD
+            COMMAND Qt5::windeployqt "--no-translations"
+                    $<TARGET_FILE:${PROJECT_NAME}>
+            WORKING_DIRECTORY $<TARGET_FILE_DIR:${PROJECT_NAME}>
+        )
+    endif()
+
+    add_custom_command(
+        TARGET ${PROJECT_NAME}
+        POST_BUILD
+        COMMAND
+        ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:${PROJECT_NAME}>
+        $<TARGET_FILE_DIR:${PROJECT_NAME}>
+        COMMAND_EXPAND_LISTS
+    )
 endif()
-
-# copy qt dependency
-add_custom_command(
-    TARGET ${PROJECT_NAME}
-    POST_BUILD
-    COMMAND Qt6::windeployqt "--no-translations"
-            $<TARGET_FILE:${PROJECT_NAME}>
-    WORKING_DIRECTORY $<TARGET_FILE_DIR:${PROJECT_NAME}>
-)
-
-# copy other dependency
-add_custom_command(
-    TARGET ${PROJECT_NAME}
-    POST_BUILD
-    COMMAND
-    ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:${PROJECT_NAME}>
-    $<TARGET_FILE_DIR:${PROJECT_NAME}>
-    COMMAND_EXPAND_LISTS
-)
 
 include(GNUInstallDirs)
 install( 

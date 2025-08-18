@@ -27,8 +27,11 @@
 
 #include <type_traits>
 #include <tuple>
-#include <optional>
-#include <variant>
+// C++17 headers - not available in C++11
+// #include <optional>
+// #include <variant>
+#include "nonstd/optional.hpp"
+#include "nonstd/variant.hpp"
 
 namespace QtJsonSerializer::__private {
 
@@ -108,10 +111,10 @@ template <typename... TArgs>
 struct is_serializable<std::tuple<TArgs...>> : public std::conjunction<is_serializable<TArgs>...> {};
 
 template <typename T>
-struct is_serializable<std::optional<T>> : public is_serializable<T> {};
+struct is_serializable<nonstd::optional<T>> : public is_serializable<T> {};
 
 template <typename... TArgs>
-struct is_serializable<std::variant<TArgs...>> : public std::conjunction<is_serializable<TArgs>...> {};
+struct is_serializable<nonstd::variant<TArgs...>> : public std::conjunction<is_serializable<TArgs>...> {};
 
 
 
@@ -300,8 +303,8 @@ struct json_type<std::tuple<TArgs...>> {
 };
 
 template <typename... TArgs>
-struct json_type<std::variant<TArgs...>> {
-	static_assert(is_serializable<std::variant<TArgs...>>::value, "All elements of a std::variant must be serializable for it to also be serializable");
+struct json_type<nonstd::variant<TArgs...>> {
+	static_assert(is_serializable<nonstd::variant<TArgs...>>::value, "All elements of a nonstd::variant must be serializable for it to also be serializable");
 	using type = QJsonArray;
 	using cborType = QCborArray;
 

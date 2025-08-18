@@ -2,8 +2,10 @@
 #include "serializerbase_p.h"
 #include "exceptioncontext_p.h"
 
-#include <optional>
-#include <variant>
+#include "nonstd/variant.hpp"
+#include "nonstd/optional.hpp"
+// #include <optional>
+// #include <variant>
 #include <cmath>
 
 #include <QtCore/QDateTime>
@@ -352,7 +354,8 @@ QCborValue SerializerBase::serializeVariant(int propertyType, const QVariant &va
 		res = d->serializeValue(propertyType, value);
 
 	// second: check if an override tag is given, and if yes, override the normal tag
-	if (const auto mTag = typeTag(propertyType); mTag != TypeConverter::NoTag)
+	const auto mTag = typeTag(propertyType);
+	if (mTag != TypeConverter::NoTag)
 		return {mTag, res.isTag() ? res.taggedValue() : res};
 	else
 		return res;
@@ -452,7 +455,8 @@ QSharedPointer<TypeConverter> SerializerBasePrivate::findSerConverter(int proper
 	updateConverterStore();
 
 	// second: check if already cached
-	if (auto converter = serCache.get(propertyType); converter) {
+	auto converter = serCache.get(propertyType);
+	if (converter) {
 		qCDebug(logSerializer) << "Found cached serialization converter" << converter->name()
 							   << "for type:" <<  QMetaTypeName(propertyType);
 		return converter;
@@ -496,8 +500,8 @@ QSharedPointer<TypeConverter> SerializerBasePrivate::findDeserConverter(int &pro
 	}
 
 	// third: check if already cached
-	if (auto converter = deserCache.get(propertyType);
-		converter && converter->canDeserialize(propertyType, tag, type) > 0) {
+	auto converter = deserCache.get(propertyType);
+	if (converter && converter->canDeserialize(propertyType, tag, type) > 0) {
 		qCDebug(logSerializer) << "Found cached deserialization converter" << converter->name()
 							   << "for type" <<  QMetaTypeName(propertyType)
 							   << LogTag{tag}
@@ -508,7 +512,7 @@ QSharedPointer<TypeConverter> SerializerBasePrivate::findDeserConverter(int &pro
 	// fourth: check if the list of explicit converters has a matching one
 	QReadLocker cLocker{&typeConverters.lock};
 	auto throwWrongTag = false;
-	std::optional<std::pair<QSharedPointer<TypeConverter>, int>> guessConverter;
+	nonstd::optional<std::pair<QSharedPointer<TypeConverter>, int>> guessConverter;
 	for (const auto &converter : qAsConst(typeConverters.store)) {
 		if (converter) {
 			auto testType = propertyType;
@@ -540,7 +544,9 @@ QSharedPointer<TypeConverter> SerializerBasePrivate::findDeserConverter(int &pro
 	// fifth: if a guessed converter is available, use that one
 	if (guessConverter) {
 		// extract converter from info;
-		auto &[converter, newType] = *guessConverter;
+		QSharedPointer<TypeConverter> converter;
+		int newType;
+		std::tie(converter, newType) = *guessConverter;
 		// if valid, add to cache, set the type and return
 		if (converter) {
 			// add converter to list and cache
@@ -595,7 +601,8 @@ void SerializerBasePrivate::updateConverterStore() const
 int SerializerBasePrivate::getEnumId(QMetaEnum metaEnum, bool ser) const
 {
 	QByteArray eName = metaEnum.name();
-	if (const QByteArray scope = metaEnum.scope(); !scope.isEmpty())
+	const QByteArray scope = metaEnum.scope();
+	if (!scope.isEmpty())
 		eName = scope + "::" + eName;
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
 	const auto eTypeId = QMetaType::type(eName);
@@ -705,8 +712,8 @@ QVariant SerializerBasePrivate::deserializeCborValue(int propertyType, const QCb
 			break;
 		}
 
-		if (const auto mTag = q->typeTag(propertyType);
-			mTag != TypeConverter::NoTag &&
+		const auto mTag = q->typeTag(propertyType);
+		if (mTag != TypeConverter::NoTag &&
 			mTag != value.tag())
 			doThrow = true;
 		else if (!expectedTags.isEmpty() &&
@@ -744,7 +751,8 @@ QVariant SerializerBasePrivate::deserializeJsonValue(int propertyType, const QCb
 		case QMetaType::SChar:
 		case QMetaType::UChar:
 			if (value.isDouble()) {
-				if (auto val = value.toDouble(); trunc(val) != val)
+				auto val = value.toDouble();
+				if (trunc(val) != val)
 					doThrow = true;
 			} else if (!value.isInteger())
 				doThrow = true;

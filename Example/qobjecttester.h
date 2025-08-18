@@ -24,3 +24,11 @@ public:
 	QObjectTester* childObject = nullptr;
 };
 
+struct TestStruct
+{
+	int a;
+	bool b;
+	uint8_t c[10];
+};
+
+Q_DECLARE_METATYPE(TestStruct)

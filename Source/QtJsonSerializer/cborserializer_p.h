@@ -4,7 +4,7 @@
 #include "cborserializer.h"
 #include "serializerbase_p.h"
 
-#include <optional>
+#include "nonstd/optional.hpp"
 
 #include <QtCore/QHash>
 #include <QtCore/QLoggingCategory>

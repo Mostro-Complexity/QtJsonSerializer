@@ -36,11 +36,11 @@ std::enable_if_t<is_in_tuple<T, registered_types>::value> register_converter();
 
 template<typename T>
 std::enable_if_t<is_in_tuple<T, registered_types>::value> register_type() {
-	if constexpr (is_in_tuple<T, registered_map_types>::value) {
+	if (is_in_tuple<T, registered_map_types>::value) {
 		QtJsonSerializer::SerializerBase::registerMapConverters<QString, T>();
-	} else if constexpr (is_in_tuple<T, registered_set_types>::value) {
+	} else if (is_in_tuple<T, registered_set_types>::value) {
 		QtJsonSerializer::SerializerBase::registerSetConverters<T>();
-	} else if constexpr (is_in_tuple<T, registered_list_types>::value) {
+	} else if (is_in_tuple<T, registered_list_types>::value) {
 		QtJsonSerializer::SerializerBase::registerListConverters<T>();
 	} else {
 		QtJsonSerializer::SerializerBase::registerBasicConverters<T>();
@@ -67,6 +67,6 @@ struct register_types_tuple<Tuple, 1> {
 namespace QtJsonSerializer {
 	void registerTypes() {
 		static std::once_flag one;
-		std::call_once(one, [] {register_types_tuple<registered_types, std::tuple_size_v<registered_types>>::exec(); });
+		std::call_once(one, [] {register_types_tuple<registered_types, std::tuple_size<registered_types>::value>::exec(); });
 	}
 }

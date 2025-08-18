@@ -113,8 +113,8 @@ public:
 	template <typename T>
 	T deserializeFrom(const QByteArray &data, QObject *parent = nullptr) const;
 
-	std::variant<QCborValue, QJsonValue> serializeGeneric(const QVariant &value) const override;
-	QVariant deserializeGeneric(const std::variant<QCborValue, QJsonValue> &value, int metaTypeId, QObject *parent) const override;
+	nonstd::variant<QCborValue, QJsonValue> serializeGeneric(const QVariant &value) const override;
+	QVariant deserializeGeneric(const nonstd::variant<QCborValue, QJsonValue> &value, int metaTypeId, QObject *parent) const override;
 
 public Q_SLOTS:
 	//! @writeAcFn{CborSerializer::handleSpecialNumbers}

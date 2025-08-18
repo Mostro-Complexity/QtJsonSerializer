@@ -11,6 +11,9 @@ public:
 	const TypeConverter::SerializationHelper *helper = nullptr;
 };
 
+// 定义静态常量
+constexpr QCborTag TypeConverter::NoTag;
+
 }
 
 
@@ -74,7 +77,8 @@ TypeConverter::DeserializationCapabilityResult TypeConverter::canDeserialize(int
 				// If there is a list of allowed tags, the given tag must be in it
 				auto aTags = allowedCborTags(metaTypeId);
 				// also, add the type specific override tag if set
-				if (const auto xTag = helper()->typeTag(metaTypeId); xTag != NoTag)
+				const auto xTag = helper()->typeTag(metaTypeId);
+				if (xTag != NoTag)
 					aTags.append(xTag);
 				if (!aTags.isEmpty()) {
 					if (!aTags.contains(tag))

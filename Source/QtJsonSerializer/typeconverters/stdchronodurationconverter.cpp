@@ -163,10 +163,12 @@ StdChronoDurationConverter::MetaDuration StdChronoDurationConverter::parseValue(
 		if (!localHelper || rTag != localHelper->typeTag(propertyType))
 			throw DeserializationException{"Invalid CBOR tag " + QByteArray::number(static_cast<quint64>(value.tag()))};
 		Q_FALLTHROUGH();
-	case static_cast<quint64>(NoTag):
-		if (auto vTag = tagForType(propertyType); vTag != NoTag)
+	case static_cast<quint64>(NoTag): {
+		auto vTag = tagForType(propertyType); 
+		if (vTag != NoTag)
 			return parseValue(QMetaType::UnknownType, {vTag, value.isTag() ? value.taggedValue() : value}, nullptr);
 		else
 			throw SerializationException{"Invalid state reached - no CBOR tag was given, but the property type is not a chrono type"};
+		}
 	}
 }

@@ -2,6 +2,7 @@
 #include "jsonserializer_p.h"
 
 #include <QtCore/QBuffer>
+#include "nonstd/variant.hpp"
 using namespace QtJsonSerializer;
 
 JsonSerializer::JsonSerializer(QObject *parent) :
@@ -51,10 +52,10 @@ QVariant JsonSerializer::deserializeFrom(QIODevice *device, int metaTypeId, QObj
 	auto doc = QJsonDocument::fromJson(device->readAll(), &error);
 	if (error.error != QJsonParseError::NoError)
 		throw DeserializationException{"Failed to read file as JSON with error: " + error.errorString().toUtf8()};
-	if (doc.isArray())
-		return deserialize(doc.array(), metaTypeId, parent);
+	if (doc.isArray()) 
+		return deserialize(QJsonValue(doc.array()), metaTypeId, parent);
 	else if (doc.isObject())
-		return deserialize(doc.object(), metaTypeId, parent);
+		return deserialize(QJsonValue(doc.object()), metaTypeId, parent);
 	else if (doc.isNull())
 		return deserialize(QJsonValue::Null, metaTypeId, parent);
 	else
@@ -83,14 +84,14 @@ bool JsonSerializer::validateBase64() const
 	return d->validateBase64;
 }
 
-std::variant<QCborValue, QJsonValue> JsonSerializer::serializeGeneric(const QVariant &value) const
+nonstd::variant<QCborValue, QJsonValue> JsonSerializer::serializeGeneric(const QVariant &value) const
 {
 	return serialize(value);
 }
 
-QVariant JsonSerializer::deserializeGeneric(const std::variant<QCborValue, QJsonValue> &value, int metaTypeId, QObject *parent) const
+QVariant JsonSerializer::deserializeGeneric(const nonstd::variant<QCborValue, QJsonValue> &value, int metaTypeId, QObject *parent) const
 {
-	return deserialize(std::get<QJsonValue>(value), metaTypeId, parent);
+	return deserialize(nonstd::get<QJsonValue>(value), metaTypeId, parent);
 }
 
 void JsonSerializer::setByteArrayFormat(JsonSerializer::ByteArrayFormat byteArrayFormat)

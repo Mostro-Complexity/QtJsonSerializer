@@ -3,7 +3,11 @@
 #include "QtJsonSerializer/cborserializer.h"
 
 #include <QtCore/QVersionNumber>
-#include <qtypes.h>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+#include <QtCore/qtypes.h>
+#else
+#include <QtCore/QtGlobal>
+#endif
 using namespace QtJsonSerializer;
 using namespace QtJsonSerializer::TypeConverters;
 
@@ -72,7 +76,11 @@ QVariant VersionNumberConverter::deserializeCbor(int propertyType, const QCborVa
 	} else if (cValue.type() == QCborValue::String) {
 		const auto strValue = cValue.toString();
 		if (!strValue.isEmpty()) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 			qsizetype suffixIndex = -1;
+#else
+			int suffixIndex = -1;
+#endif
 			const auto version = QVersionNumber::fromString(strValue, &suffixIndex);
 			if (version.isNull())
 				throw DeserializationException("Invalid version number, no segments found");

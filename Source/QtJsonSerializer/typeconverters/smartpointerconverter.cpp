@@ -18,7 +18,8 @@ QList<QCborValue::Type> SmartPointerConverter::allowedCborTypes(int metaTypeId, 
 	const auto metaEnum = QMetaEnum::fromType<QCborValue::Type>();
 	types.reserve(metaEnum.keyCount());
 	for (auto i = 0; i < metaEnum.keyCount(); ++i) {
-		if (const auto value = metaEnum.value(i); value != QCborValue::Invalid)
+		const auto value = metaEnum.value(i);
+		if (value != QCborValue::Invalid)
 			types.append(static_cast<QCborValue::Type>(value));
 	}
 	return types;
@@ -30,7 +31,7 @@ QCborValue SmartPointerConverter::serialize(int propertyType, const QVariant &va
 	if (!extractor) {
 		throw SerializationException(QByteArray("Failed to get extractor for type ") +
 										  QMetaTypeName(propertyType) +
-										  QByteArray(". Make shure to register std::optional types via QJsonSerializer::registerPointerConverters"));
+										  QByteArray(". Make shure to register nonstd::optional types via QJsonSerializer::registerPointerConverters"));
 	}
 
 	return helper()->serializeSubtype(extractor->subtypes()[0],
@@ -44,7 +45,7 @@ QVariant SmartPointerConverter::deserializeCbor(int propertyType, const QCborVal
 	if (!extractor) {
 		throw DeserializationException(QByteArray("Failed to get extractor for type ") +
 											QMetaTypeName(propertyType) +
-											QByteArray(". Make shure to register std::optional types via QJsonSerializer::registerPointerConverters"));
+											QByteArray(". Make shure to register nonstd::optional types via QJsonSerializer::registerPointerConverters"));
 	}
 
 	auto result = helper()->deserializeSubtype(extractor->subtypes()[0],

@@ -3,9 +3,12 @@
 
 #include "QtJsonSerializer/typeconverter.h"
 
-#include <optional>
+// C++17 headers - not available in C++11
+// #include <optional>
+// #include <variant>
+#include "nonstd/optional.hpp"
+#include "nonstd/variant.hpp"
 #include <tuple>
-#include <variant>
 
 #include <QtCore/qbytearray.h>
 #include <QtCore/qpair.h>
@@ -39,7 +42,7 @@ public:
 template <typename TType>
 class SmartPointerExtractor<QPointer, TType> final : public TypeExtractor
 {
-	static_assert(std::is_base_of_v<QObject, TType>, "QPointer can only handle QObject types");
+	static_assert(std::is_base_of<QObject, TType>::value, "QPointer can only handle QObject types");
 public:
 	using Pointer = TType*;
 	using Type = QPointer<TType>;
@@ -107,7 +110,7 @@ template <typename TValue>
 class OptionalExtractor final : public TypeExtractor
 {
 public:
-	using Type = std::optional<TValue>;
+	using Type = nonstd::optional<TValue>;
 
 	QByteArray baseType() const final {
 		return QByteArrayLiteral("optional");
@@ -118,7 +121,8 @@ public:
 	}
 
 	QVariant extract(const QVariant &value, int) const final {
-		if (const auto opt = value.value<std::optional<TValue>>(); opt)
+		const auto opt = value.value<nonstd::optional<TValue>>();
+		if (opt)
 			return QVariant::fromValue(*opt);
 		else
 			return QVariant::fromValue(nullptr);
@@ -126,9 +130,9 @@ public:
 
 	void emplace(QVariant &target, const QVariant &value, int) const final {
 		if (value.isNull())
-			target = QVariant::fromValue<std::optional<TValue>>(std::nullopt);
+			target = QVariant::fromValue<nonstd::optional<TValue>>(nonstd::nullopt);
 		else
-			target = QVariant::fromValue<std::optional<TValue>>(value.value<TValue>());
+			target = QVariant::fromValue<nonstd::optional<TValue>>(value.value<TValue>());
 	}
 };
 
@@ -146,7 +150,7 @@ private:
 	template <size_t Index, typename TValue, typename... TRest>
 	inline QVariant getIf(const Type &tpl, size_t index) const {
 		if (Index == index)
-			return QVariant::fromValue(std::get<Index>(tpl));
+			return QVariant::fromValue(nonstd::get<Index>(tpl));
 		else
 			return getIf<Index + 1, TRest...>(tpl, index);
 	}
@@ -156,7 +160,7 @@ private:
 	template <size_t Index, typename TValue, typename... TRest>
 	inline void setIf(Type *tpl, size_t index, const QVariant &value) const {
 		if (Index == index)
-			std::get<Index>(*tpl) = value.value<TValue>();
+			nonstd::get<Index>(*tpl) = value.value<TValue>();
 		else
 			setIf<Index + 1, TRest...>(tpl, index, value);
 	}
@@ -184,7 +188,7 @@ template <typename... TValues>
 class VariantExtractor final : public TypeExtractor
 {
 public:
-	using Type = std::variant<TValues...>;
+	using Type = nonstd::variant<TValues...>;
 
 private:
 	template <typename _>
@@ -207,7 +211,7 @@ public:
 	}
 
 	QVariant extract(const QVariant &value, int) const final {
-		return std::visit([](const auto &x) {
+		return nonstd::visit([](const typename Type::value_type &x) {
 			return QVariant::fromValue(x);
 		}, value.value<Type>());
 	}

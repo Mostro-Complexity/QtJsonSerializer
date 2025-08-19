@@ -40,7 +40,15 @@ file(GLOB_RECURSE sources "${CMAKE_CURRENT_SOURCE_DIR}/*.c"
 )
 list(APPEND all_files ${headers} ${sources})
 
-add_library(${PROJECT_NAME} SHARED ${all_files})
+# 支持静态链接和动态链接
+option(BUILD_SHARED_LIBS "Build shared libraries" OFF)
+
+if(BUILD_SHARED_LIBS)
+    add_library(${PROJECT_NAME} SHARED ${all_files})
+else()
+    add_library(${PROJECT_NAME} STATIC ${all_files})
+endif()
+
 add_library(${PROJECT_NAME}::${PROJECT_NAME} ALIAS ${PROJECT_NAME})
 
 target_include_directories(
@@ -137,6 +145,13 @@ install(
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
 )
+
+# 为静态库设置输出名称
+if(NOT BUILD_SHARED_LIBS)
+    set_target_properties(${PROJECT_NAME} PROPERTIES
+        OUTPUT_NAME "${PROJECT_NAME}-static"
+    )
+endif()
 
 install(
     EXPORT ${PROJECT_NAME}Targets

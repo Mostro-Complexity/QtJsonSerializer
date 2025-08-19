@@ -3,6 +3,10 @@
 #include "QtJsonSerializer/jsonserializer.h"
 
 int main(int argc, char *argv[]) {
+    qDebug() << "main";
+	QtJsonSerializer::registerTypes();
+	qDebug() << "main2";
+
     auto tester = new QObjectTester();
     tester->stringProperty = "test";
     tester->simpleList = { 1, 2, 3 };
@@ -32,5 +36,7 @@ int main(int argc, char *argv[]) {
     testStruct.c[9] = 10;
     auto json2 = serializer->serialize(testStruct);
     qDebug() << json2;
+
+    
     return 0;
 }

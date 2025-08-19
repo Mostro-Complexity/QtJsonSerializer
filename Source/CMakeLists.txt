@@ -146,13 +146,6 @@ install(
     INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
 )
 
-# 为静态库设置输出名称
-if(NOT BUILD_SHARED_LIBS)
-    set_target_properties(${PROJECT_NAME} PROPERTIES
-        OUTPUT_NAME "${PROJECT_NAME}-static"
-    )
-endif()
-
 install(
     EXPORT ${PROJECT_NAME}Targets
     DESTINATION cmake/${PROJECT_NAME}

@@ -113,7 +113,11 @@ public:
 	static inline void registerPointerConverters();
 	//! Registers a custom type for list, set map and optional converisons. Also include pointer converters, if applicable
 	template<typename T>
-	static inline void registerBasicConverters();
+	static inline typename std::enable_if<std::is_base_of<QObject, T>::value>::type
+	registerBasicConverters();
+	template<typename T>
+	static inline typename std::enable_if<!std::is_base_of<QObject, T>::value>::type
+	registerBasicConverters();
 	//! Registers two types for pair conversion
 	template<typename T, typename U>
 	static inline void registerPairConverters();
@@ -281,54 +285,22 @@ void SerializerBase::registerMapConverters()
 }
 
 template<typename T>
-struct pointer_depth {
-    static constexpr int value = 0;
-};
-
-// 裸指针递归特化
-template<typename T>
-struct pointer_depth<T*> {
-    static constexpr int value = pointer_depth<T>::value + 1;
-};
-
-// QSharedPointer递归特化
-template<typename T>
-struct pointer_depth<QSharedPointer<T>> {
-    static constexpr int value = pointer_depth<T>::value + 1;
-};
-
-// QPointer递归特化
-template<typename T>
-struct pointer_depth<QPointer<T>> {
-    static constexpr int value = pointer_depth<T>::value + 1;
-};
-
-template<typename T>
-void SerializerBase::registerPointerConverters()
+typename std::enable_if<std::is_base_of<QObject, T>::value>::type
+SerializerBase::registerBasicConverters()
 {
-	registerExtractor<QSharedPointer<T>, TypeExtractors::SmartPointerExtractor<QSharedPointer, T>>();
-	if (std::is_base_of<QObject, T>::value)
-		registerExtractor<QPointer<T>, TypeExtractors::SmartPointerExtractor<QPointer, T>>();
+    registerBasicConverters<T*>();
+    registerPointerConverters<T>();
+    registerBasicConverters<QSharedPointer<T>>();
+    registerBasicConverters<QPointer<T>>();
 }
 
 template<typename T>
-void SerializerBase::registerBasicConverters()
+typename std::enable_if<!std::is_base_of<QObject, T>::value>::type
+SerializerBase::registerBasicConverters()
 {
-	if (std::is_base_of<QObject, T>::value) {
-		if (pointer_depth<T>::value < 2) {
-			// static_assert(pointer_depth<T>::value == 1, "1");
-			// static_assert(pointer_depth<T>::value == 2, "2");
-			// static_assert(pointer_depth<T>::value == 3, "3");
-			// registerBasicConverters<T*>();
-			// registerPointerConverters<T>();
-			// registerBasicConverters<QSharedPointer<T>>();
-			// registerBasicConverters<QPointer<T>>();
-		}
-	} else {
-		registerListConverters<T>();
-		registerSetConverters<T>();
-		registerMapConverters<QString, T>();
-	}
+    registerListConverters<T>();
+    registerSetConverters<T>();
+    registerMapConverters<QString, T>();
 }
 
 template<typename T1, typename T2>

@@ -14,11 +14,12 @@ int main(int argc, char *argv[]) {
         {"pi", 3.14},
         {"e", 2.71}
     };
-    tester->simpleByteArray = "123321";
-    tester->childObject = new QObjectTester(tester);
+    tester->simpleByteArray = QString("123321").toLocal8Bit();
+    // tester->childObject = new QObjectTester(tester);
     auto serializer = new QtJsonSerializer::JsonSerializer();
     auto json = serializer->serialize(tester);
     qDebug() << json;
+    qDebug() << "simpleByteArray: " << QString::fromLocal8Bit(tester->simpleByteArray);
     delete tester;
 
     TestStruct testStruct;

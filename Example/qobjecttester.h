@@ -9,7 +9,7 @@ class QObjectTester : public QObject
 	Q_PROPERTY(QList<int> testList MEMBER simpleList)
 	Q_PROPERTY(QMap<QString, double> testMap MEMBER simpleMap)
 	Q_PROPERTY(QByteArray testByteArray MEMBER simpleByteArray)
-	Q_PROPERTY(QObjectTester* childObject MEMBER childObject)
+	// Q_PROPERTY(QObjectTester* childObject MEMBER childObject)
 
 public:
 	QObjectTester(QObject* parent = nullptr) : QObject(parent) {
@@ -21,7 +21,7 @@ public:
 	QList<int> simpleList;
 	QMap<QString, double> simpleMap;
 	QByteArray simpleByteArray;
-	QObjectTester* childObject = nullptr;
+	// QObjectTester* childObject = nullptr;
 };
 
 struct TestStruct
